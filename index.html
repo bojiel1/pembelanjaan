@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Shop</title>
+
+<style>
+body{
+  font-family:Arial;
+  margin:0;
+  background:#f5f5f5;
+}
+header{
+  background:#ff5722;
+  color:#fff;
+  padding:15px;
+}
+nav{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+nav button{
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+.container{padding:15px}
+.hidden{display:none}
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:15px;
+}
+.card{
+  background:#fff;
+  padding:12px;
+  border-radius:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1);
+}
+.card img{
+  width:100%;
+  border-radius:8px;
+}
+.card button{
+  width:100%;
+  background:#ff5722;
+  color:#fff;
+  border:none;
+  padding:10px;
+  border-radius:6px;
+}
+.form-box{
+  background:#fff;
+  padding:20px;
+  border-radius:10px;
+}
+input, textarea{
+  width:100%;
+  padding:10px;
+  margin:8px 0;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+}
+th,td{
+  border:1px solid #ddd;
+  padding:8px;
+  text-align:center;
+}
+.checkout-btn{
+  background:green;
+  color:#fff;
+  padding:12px;
+  border:none;
+  border-radius:6px;
+  width:100%;
+}
+img#preview{
+  max-width:100%;
+  margin-top:10px;
+  border-radius:8px;
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Mini Shop</h1>
+<nav>
+<button onclick="showSection('login')">Login</button>
+<button onclick="showSection('shop')">Belanja</button>
+<button onclick="openCheckout()">Keranjang (<span id="cartCount">0</span>)</button>
+</nav>
+</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login" class="form-box">
+<h2>Login</h2>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Masuk</button>
+<p id="loginStatus"></p>
+</div>
+
+<!-- SHOP -->
+<div id="shop" class="hidden">
+<h2>Produk</h2>
+<div class="products" id="productList"></div>
+</div>
+
+<!-- CHECKOUT -->
+<div id="checkout" class="hidden">
+<h2>Checkout</h2>
+
+<table>
+<thead>
+<tr><th>Produk</th><th>Harga</th></tr>
+</thead>
+<tbody id="cart"></tbody>
+</table>
+
+<h3 id="total">Total: Rp 0</h3>
+
+<h3>Alamat Pengiriman</h3>
+<input placeholder="Nama Penerima">
+<input placeholder="No HP">
+<textarea placeholder="Alamat Lengkap"></textarea>
+<input placeholder="Kota">
+<input placeholder="Provinsi">
+
+<h3>Pembayaran</h3>
+<ul>
+<li>Gopay : 087847364869 Ridho</li>
+<li>ovo : 087847364869 Ridho</li>
+<li>DANA : 087847364869 Ridho</li>
+</ul>
+
+<label>Nama Pengirim</label>
+<input placeholder="Nama sesuai transfer">
+
+<label>Bukti Transfer</label>
+<input 
+  type="file" 
+  id="buktiTransfer" 
+  accept="image/*" 
+  capture="environment">
+
+<img id="preview">
+
+<button class="checkout-btn" onclick="pay()">Konfirmasi Pembayaran</button>
+<p id="payStatus"></p>
+</div>
+
+</div>
+
+<script>
+let isLogin = false;
+let cart = [];
+
+const products = [
+  {name:'Sepatu Sneakers', price:100000, img:'images/sepatu1.jpg'},
+  {name:'Tas Wanita', price:100000, img:'images/tas.jpg'},
+  {name:'Jam Tangan', price:32000, img:'images/jam.jpg'}
+];
+
+
+function showSection(id){
+  ['login','shop','checkout'].forEach(s =>
+    document.getElementById(s).classList.add('hidden')
+  );
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function login(){
+  if(username.value && password.value){
+    isLogin = true;
+    loginStatus.innerText = 'Login berhasil';
+    showSection('shop');
+  }else{
+    loginStatus.innerText = 'Isi username & password';
+  }
+}
+
+function loadProducts(){
+  const list = document.getElementById('productList');
+  list.innerHTML = '';
+  products.forEach(p => {
+    list.innerHTML += `
+      <div class="card">
+        <img src="${p.img}">
+        <h4>${p.name}</h4>
+        <p>Rp ${p.price.toLocaleString()}</p>
+        <button onclick="addCart('${p.name}',${p.price})">Tambah</button>
+      </div>
+    `;
+  });
+}
+
+function addCart(name, price){
+  if(!isLogin){
+    alert('Login dulu');
+    return;
+  }
+  cart.push({name, price});
+  cartCount.innerText = cart.length;
+}
+
+function loadCart(){
+  const c = document.getElementById('cart');
+  c.innerHTML = '';
+  let total = 0;
+
+  if(cart.length === 0){
+    c.innerHTML = '<tr><td colspan="2">Keranjang kosong</td></tr>';
+  }else{
+    cart.forEach(i => {
+      total += i.price;
+      c.innerHTML += `
+        <tr>
+          <td>${i.name}</td>
+          <td>Rp ${i.price.toLocaleString()}</td>
+        </tr>
+      `;
+    });
+  }
+
+  document.getElementById('total').innerText =
+    'Total: Rp ' + total.toLocaleString();
+}
+
+function openCheckout(){
+  showSection('checkout');
+  loadCart();
+}
+
+document.getElementById('buktiTransfer').addEventListener('change', function(){
+  const file = this.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+function pay(){
+  const bukti = document.getElementById('buktiTransfer').files[0];
+
+  if(cart.length === 0){
+    payStatus.innerText = 'Keranjang kosong';
+    return;
+  }
+
+  if(!bukti){
+    payStatus.innerText = 'Upload bukti transfer terlebih dahulu';
+    return;
+  }
+
+  payStatus.innerText = 'Pembayaran berhasil (simulasi)';
+  cart = [];
+  cartCount.innerText = 0;
+  loadCart();
+}
+
+loadProducts();
+showSection('login');
+</script>
+
+</body>
+</html>
